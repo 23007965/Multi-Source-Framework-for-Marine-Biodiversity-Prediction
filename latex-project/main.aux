@@ -1,0 +1,126 @@
+\relax 
+\citation{diaz2019pervasive}
+\citation{poloczanska2013global}
+\citation{deiner2017environmental}
+\citation{miya2015mifish}
+\citation{tittensor2010global}
+\citation{copernicus2023}
+\citation{ices_datras}
+\citation{baltrusaitis2019multimodal}
+\citation{christin2019applications}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{}\protected@file@percent }
+\citation{deiner2017environmental}
+\citation{thomsen2012detection}
+\citation{miya2015mifish}
+\citation{stoeckle2021trawl}
+\citation{he2023edna}
+\citation{deagle2019counting}
+\citation{collins2018persistence}
+\citation{djurhuus2020environmental}
+\citation{tittensor2010global}
+\citation{tittensor2010global}
+\citation{melomerino2020ecological}
+\citation{hiddink2008climate}
+\citation{copernicus2023}
+\citation{ices_datras}
+\citation{miller2019recent}
+\citation{isaac2020data}
+\citation{rubbens2023machine}
+\citation{lundberg2017unified}
+\citation{ryo2021explainable}
+\citation{lundberg2017unified}
+\citation{roberts2017crossvalidation}
+\citation{valavi2019blockcv}
+\citation{meyer2018improving}
+\@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-A}}Environmental DNA in Marine Biodiversity Assessment}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-B}}Oceanographic Predictors of Marine Biodiversity}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-C}}Fisheries Surveys and Integration Challenges}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-D}}Explainable Machine Learning in Ecology}{2}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {II-E}}Spatial Cross-Validation in Ecological Modeling}{2}{}\protected@file@percent }
+\citation{copernicus2023}
+\@writefile{toc}{\contentsline {section}{\numberline {III}Materials and Datasets}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Belgian North Sea --- Primary Study Region}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Cross-Regional Validation Datasets}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Multi-Source Methodology}{3}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-A}}Regional Seasonal Aggregation of Fisheries Data}{3}{}\protected@file@percent }
+\newlabel{eq:richness}{{1}{3}{}{}{}}
+\newlabel{eq:diversity}{{2}{3}{}{}{}}
+\newlabel{eq:intensity}{{3}{3}{}{}{}}
+\citation{lundberg2017unified}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Regional fisheries input features derived from DATRAS haul and catch records for the Belgian sector. Five NS-IBTS survey periods overlap with the eDNA sampling window (2021-Q3 through 2023-Q3), comprising 37 hauls with 5,023 catch records covering 138 taxa. (a) Taxa richness ranges from 53 to 81 per period. (b) Shannon diversity index of catch communities. (c) Catch records per haul and number of contributing hauls per period. These five value-sets are assigned to the 166 eDNA events by nearest-survey matching.}}{4}{}\protected@file@percent }
+\newlabel{fig:input_features}{{1}{4}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-B}}Ridge Regression}{4}{}\protected@file@percent }
+\newlabel{eq:ridge}{{4}{4}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-C}}Stacked Ensemble}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-D}}Residual Correction Chain}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {IV-E}}SHAP Explainability Analysis}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {V}Validation Strategy}{4}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-A}}Leave-One-Station-Out (LOSO) Cross-Validation}{4}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Architecture of the proposed explainable multi-source framework. The system comprises five layers: (1) three independent data sources, (2) modality-specific feature engineering including the proposed regional seasonal aggregation for fisheries, (3) feature vector representation, (4) early fusion via concatenation followed by $L_2$-regularized Ridge regression with LOSO cross-validation, and (5) dual outputs for prediction and SHAP-based modality attribution.}}{5}{}\protected@file@percent }
+\newlabel{fig:architecture}{{2}{5}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Inner Cross-Validation}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Metrics}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Results}{5}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-A}}Belgian North Sea --- Model Comparison}{5}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Belgian North Sea Model Comparison (LOSO Cross-Validation, Species Richness)}}{5}{}\protected@file@percent }
+\newlabel{tab:model_comparison}{{I}{5}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces Statistical Significance of Model Comparisons}}{6}{}\protected@file@percent }
+\newlabel{tab:significance}{{II}{6}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Per-Station Prediction Performance (E+O+F\textsubscript  {reg})}}{6}{}\protected@file@percent }
+\newlabel{tab:perstation}{{III}{6}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-B}}Predicted Output Analysis}{6}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Representative Prediction Examples (E+O+F\textsubscript  {reg}, LOSO)}}{6}{}\protected@file@percent }
+\newlabel{tab:pred_examples}{{IV}{6}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-C}}SHAP Explainability Results}{6}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Prediction output analysis for the proposed model (E+O+F\textsubscript  {reg}) under LOSO cross-validation. (a) Predicted versus observed species richness for all 166 out-of-fold predictions, colored by station; the dashed line indicates perfect prediction. (b) Temporal prediction trajectories for three representative stations (solid lines: observed; dashed lines: predicted). (c) Distribution of residuals (observed $-$ predicted), showing near-zero mean bias. (d) Per-station $R^2$ values, with the red dashed line indicating pooled $R^2 = 0.731$.}}{7}{}\protected@file@percent }
+\newlabel{fig:prediction_output}{{3}{7}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Cross-Regional Validation}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-A}}Canadian Scotian Shelf}{7}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces SHAP Feature Importance (E+O+F\textsubscript  {reg} Model)}}{8}{}\protected@file@percent }
+\newlabel{tab:shap}{{V}{8}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces SHAP feature importance for the proposed model (E+O+F\textsubscript  {reg}), showing all 17 features grouped by modality.}}{8}{}\protected@file@percent }
+\newlabel{fig:shap}{{4}{8}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-B}}North Sea Cross-Regional (Exploratory)}{8}{}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces Canadian Scotian Shelf Model Comparison}}{8}{}\protected@file@percent }
+\newlabel{tab:canadian}{{VI}{8}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-C}}Arabian Sea (Exploratory)}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-D}}Cross-Regional Summary}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VIII}Discussion}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-A}}Regional Aggregation and Temporal Controls}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-B}}Why Ridge Regression Outperforms Complex Models}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-C}}eDNA Dominance and Its Implications}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-D}}Cross-Regional Insights}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-E}}Station-Level Performance Variation}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-F}}Ecological Interpretation}{9}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {IX}Future Work}{9}{}\protected@file@percent }
+\bibstyle{IEEEtran}
+\bibdata{references}
+\bibcite{diaz2019pervasive}{1}
+\bibcite{poloczanska2013global}{2}
+\bibcite{deiner2017environmental}{3}
+\bibcite{miya2015mifish}{4}
+\bibcite{tittensor2010global}{5}
+\bibcite{copernicus2023}{6}
+\bibcite{ices_datras}{7}
+\bibcite{baltrusaitis2019multimodal}{8}
+\bibcite{christin2019applications}{9}
+\bibcite{thomsen2012detection}{10}
+\bibcite{stoeckle2021trawl}{11}
+\bibcite{he2023edna}{12}
+\bibcite{deagle2019counting}{13}
+\bibcite{collins2018persistence}{14}
+\bibcite{djurhuus2020environmental}{15}
+\bibcite{melomerino2020ecological}{16}
+\bibcite{hiddink2008climate}{17}
+\bibcite{miller2019recent}{18}
+\bibcite{isaac2020data}{19}
+\bibcite{rubbens2023machine}{20}
+\bibcite{lundberg2017unified}{21}
+\bibcite{ryo2021explainable}{22}
+\bibcite{roberts2017crossvalidation}{23}
+\bibcite{valavi2019blockcv}{24}
+\@writefile{toc}{\contentsline {section}{\numberline {X}Conclusion}{10}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{References}{10}{}\protected@file@percent }
+\bibcite{meyer2018improving}{25}
+\gdef \@abspage@last{11}

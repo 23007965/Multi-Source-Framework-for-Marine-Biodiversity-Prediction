@@ -1,0 +1,407 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+
+\begin{document}
+
+\title{An Explainable Multi-Source Framework for Marine Biodiversity Prediction Using Oceanographic, Fisheries, and Environmental DNA Data}
+
+\author{
+\IEEEauthorblockN{[NAME]}
+\IEEEauthorblockA{[DEPARTMENT] \\
+ORGANIZATION \\
+CITY, COUNTRY \\
+AIL}
+\and
+\IEEEauthorblockN{[NAME]}
+\IEEEauthorblockA{[DEPARTMENT] \\
+ORGANIZATION \\
+CITY, COUNTRY \\
+AIL}
+}
+
+\maketitle
+
+\begin{abstract}
+This study presents an explainable multi-source framework integrating environmental DNA (eDNA) metabarcoding, Copernicus Marine oceanographic reanalysis, and ICES DATRAS fisheries trawl surveys for predicting species richness in the Belgian North Sea. The key contribution is regional seasonal aggregation of fisheries data: instead of matching individual trawl hauls to eDNA sampling events (which yields noisy, sparse matches), fisheries observations are aggregated per ICES region and survey quarter, producing clean ecosystem-level indices. Ridge regression with Leave-One-Station-Out (LOSO) cross-validation combining all three sources achieves $R^2 = 0.738$ (pooled), improving over eDNA-only prediction ($R^2 = 0.704$). SHAP analysis indicates that each modality contributes independently: eDNA 60\%, oceanographic 20\%, and fisheries 20\%. Cross-regional validation across four ocean regions---Belgian North Sea ($n = 166$), Canadian Scotian Shelf ($n = 54$), North Sea cross-regional ($n = 7{,}259$), and Arabian Sea via OBIS ($n = 285$)---suggests that multi-source fusion tends to improve prediction when sufficient sample size (greater than 100), multi-year temporal variation, and source independence are present, though these represent hypotheses supported by the observed pattern rather than statistically established thresholds. Where these conditions are absent, additional modalities can cause overfitting.
+\end{abstract}
+
+\begin{IEEEkeywords}
+environmental DNA, marine biodiversity prediction, multi-source data fusion, regional fisheries aggregation, SHAP explainability, ridge regression, cross-regional validation, North Sea
+\end{IEEEkeywords}
+
+%==============================================================================
+\section{Introduction}
+%==============================================================================
+
+Marine ecosystems are experiencing unprecedented biodiversity decline driven by climate change, overfishing, pollution, and habitat degradation~\cite{diaz2019pervasive}. Monitoring and predicting biodiversity change are essential for informing conservation strategies and supporting sustainable fisheries management. However, marine biodiversity is governed by interactions among environmental conditions, human activities, and biological community dynamics rather than by any single factor~\cite{poloczanska2013global}. Consequently, relying on a single data source provides an incomplete representation of ecosystem state.
+
+Environmental DNA (eDNA) metabarcoding has emerged as a powerful non-invasive method for surveying marine biological communities~\cite{deiner2017environmental}. By sequencing genetic material shed by organisms into the water column, eDNA enables simultaneous detection of multiple species from a single water sample. The MiFish primer set, targeting a conserved region of the 12S ribosomal RNA gene, has been widely adopted for fish community assessment~\cite{miya2015mifish}. While eDNA confirms species presence and provides indices of community composition, it does not directly capture the environmental or anthropogenic conditions that drive biodiversity patterns.
+
+Oceanographic observations describe the physical and chemical habitat in which marine communities exist. Variables such as sea surface temperature, salinity, dissolved oxygen, and chlorophyll-a concentration are established predictors of species distribution and diversity~\cite{tittensor2010global}. Gridded reanalysis products from the Copernicus Marine Environment Monitoring Service (CMEMS) provide spatially and temporally complete environmental data suitable for ecological modeling~\cite{copernicus2023}. Fisheries trawl surveys, coordinated through the International Council for the Exploration of the Sea (ICES) and recorded in the Database of Trawl Surveys (DATRAS), contribute long-term records of fish community composition and abundance that reflect both ecological processes and anthropogenic extraction pressure~\cite{ices_datras}.
+
+Integrating these complementary data sources presents substantial technical challenges. Oceanographic data are produced on regular grids at fixed temporal intervals. Fisheries surveys are sparse, event-based observations at irregular locations and times. eDNA samples are collected at fixed stations on campaign-specific schedules. These differences in spatial resolution, temporal frequency, and observation type require careful harmonization before joint modeling is feasible~\cite{baltrusaitis2019multimodal}.
+
+Previous work on this dataset demonstrated that point-matching individual DATRAS trawl hauls to eDNA sampling events within 50~km and 90~days yielded only 13 unique hauls, introducing noise that consistently degraded prediction. Drawing on deep learning approaches for ecology~\cite{christin2019applications}, cross-modal attention mechanisms were also attempted in preliminary experiments but failed at $n = 166$, with attention weights collapsing to uniform distributions (0.333 each) and producing $R^2 = 0.067$. These negative results motivated the present study, which addresses the fisheries integration challenge through a fundamentally different matching strategy.
+
+The contributions of this work are:
+\begin{enumerate}
+    \item A regional seasonal aggregation strategy for fisheries data that transforms sparse point-matched observations into clean ecosystem-level indices, enabling fisheries to contribute positively to multi-source prediction for the first time on this dataset.
+    \item A three-source Ridge regression model (eDNA + oceanographic + regional fisheries) achieving $R^2 = 0.738$ under Leave-One-Station-Out cross-validation, with SHAP analysis indicating independent contributions from all three modalities.
+    \item Cross-regional validation across four ocean regions identifying the conditions under which multi-source fusion improves prediction: sufficient sample size (greater than 100), multi-year temporal variation, and source independence.
+    \item An explainable framework using SHAP analysis that quantifies per-modality and per-feature contributions, providing ecological interpretability alongside prediction accuracy.
+\end{enumerate}
+
+The remainder of this paper is organized as follows. Section~II reviews related work. Section~III describes the datasets. Section~IV details the multi-source methodology. Section~V presents the validation strategy. Section~VI reports results. Section~VII provides cross-regional validation. Section~VIII discusses findings. Sections~IX and~X address limitations and conclusions.
+
+%==============================================================================
+\section{Related Work}
+%==============================================================================
+
+\subsection{Environmental DNA in Marine Biodiversity Assessment}
+
+Environmental DNA metabarcoding has transformed marine biodiversity monitoring by enabling non-invasive, simultaneous detection of multiple taxa from water samples~\cite{deiner2017environmental}. Thomsen et al.~\cite{thomsen2012detection} established eDNA as a conservation monitoring tool, demonstrating that DNA extracted from seawater can detect diverse marine fish fauna. Miya et al.~\cite{miya2015mifish} developed the MiFish primer set, which has become widely adopted for fish eDNA surveys. Stoeckle et al.~\cite{stoeckle2021trawl} conducted direct comparisons of trawl and eDNA assessment, finding that eDNA detected more species and revealed seasonal patterns not apparent from trawl data alone. He et al.~\cite{he2023edna} demonstrated on the Canadian Scotian Shelf that eDNA metabarcoding enriches traditional trawl survey data for biodiversity monitoring.
+
+The quantitative interpretation of metabarcoding data remains an active area of research. Deagle et al.~\cite{deagle2019counting} examined how sequence read counts relate to organism abundance, while Collins et al.~\cite{collins2018persistence} investigated eDNA persistence in marine systems, finding that degradation rates vary with environmental conditions. Djurhuus et al.~\cite{djurhuus2020environmental} used eDNA time-series to reveal seasonal shifts in marine communities, demonstrating the importance of temporal sampling for biodiversity prediction.
+
+\subsection{Oceanographic Predictors of Marine Biodiversity}
+
+Temperature, salinity, dissolved oxygen, and primary productivity are well-established drivers of marine species distribution and diversity~\cite{tittensor2010global}. Tittensor et al.~\cite{tittensor2010global} identified temperature and its spatial gradient as primary predictors of global marine biodiversity patterns. Melo-Merino et al.~\cite{melomerino2020ecological} reviewed species distribution models in marine environments, confirming that oceanographic variables remain the most widely used predictors. Regional studies in the North Sea have linked rising sea temperatures to increases in fish species richness~\cite{hiddink2008climate}. Operational ocean reanalysis products provide consistent environmental fields suitable for ecological applications~\cite{copernicus2023}.
+
+\subsection{Fisheries Surveys and Integration Challenges}
+
+Bottom-trawl surveys coordinated through ICES DATRAS provide standardized, long-term records of demersal fish communities across the North Sea~\cite{ices_datras}. However, integrating survey data with other ecological observations requires accounting for differences in sampling design, coverage and resolution~\cite{miller2019recent}. Combining data sources with mismatched sampling has been a persistent challenge in ecological modelling~\cite{isaac2020data}. Rubbens et al.~\cite{rubbens2023machine} provided a comprehensive overview of machine learning techniques in marine ecology, noting that multi-source data integration remains an open challenge.
+
+\subsection{Explainable Machine Learning in Ecology}
+
+Explainability is essential for ecological models to generate scientific insight beyond prediction accuracy. SHAP (SHapley Additive exPlanations) values provide model-agnostic, theoretically grounded feature importance estimates~\cite{lundberg2017unified}. Ryo et al.~\cite{ryo2021explainable} demonstrated that explainable AI enhances the ecological interpretability of species distribution models. Lundberg and Lee~\cite{lundberg2017unified} showed that SHAP unifies several existing feature importance methods, providing consistent attribution of predictions to individual features.
+
+\subsection{Spatial Cross-Validation in Ecological Modeling}
+
+Standard random cross-validation inflates performance estimates for spatially structured ecological data. Roberts et al.~\cite{roberts2017crossvalidation} demonstrated that spatial blocking is essential for realistic model evaluation when predicting to new locations. Valavi et al.~\cite{valavi2019blockcv} provided a comprehensive framework for spatial cross-validation in species distribution models. Leave-One-Station-Out (LOSO) cross-validation, which withholds all observations from a geographic location, is a target-oriented strategy for assessing spatial generalization~\cite{meyer2018improving}.
+
+%==============================================================================
+\section{Materials and Datasets}
+%==============================================================================
+
+\subsection{Belgian North Sea --- Primary Study Region}
+
+The primary dataset consists of 166 eDNA metabarcoding events collected at nine fixed stations in the Belgian Exclusive Economic Zone of the North Sea (50.8--52.0$^\circ$N, 1.5--4.0$^\circ$E). Sampling was conducted over two years (August 2021 to August 2023) across multiple seasons, using the MiFish primer targeting the 12S ribosomal RNA gene on the Illumina NovaSeq platform. Following quality control, 93 target species were retained. The prediction target is species richness per sampling event.
+
+Three independent data sources were integrated:
+\begin{enumerate}
+    \item \textbf{eDNA Features (6):} Number of unique amplicon sequence variants (ASVs), mean sequence length, sequence length standard deviation, read evenness (Pielou $J$), dominant ASV fraction, and rare ASV fraction.
+    \item \textbf{Oceanographic Features (7):} Sea surface temperature, salinity, chlorophyll-a, dissolved oxygen, sea surface height, eastward current, and northward current, extracted from the CMEMS NWS reanalysis products~\cite{copernicus2023} at approximately 7~km resolution using monthly temporal averaging.
+    \item \textbf{Regional Fisheries Features (4):} Fish species richness, fish community diversity (Shannon index), catch intensity, and number of hauls, aggregated from ICES DATRAS North Sea International Bottom Trawl Survey (NS-IBTS) trawl surveys per Year-Quarter for the Belgian sector.
+\end{enumerate}
+
+\subsection{Cross-Regional Validation Datasets}
+
+Three additional datasets were used to test the generalizability of the multi-source framework:
+
+\textbf{Canadian Scotian Shelf:} 54 samples from Fisheries and Oceans Canada (DFO) cruise NED2020-025 (Summer 2020), with eDNA (6 features), oceanographic (13 features), and co-located trawl data (5 features). All data collected from a single cruise on a single ship.
+
+\textbf{North Sea Cross-Regional:} 7,259 DATRAS NS-IBTS hauls (1994--2026) across four sub-regions (Southern, Central, Northern North Sea, and Skagerrak), with survey SST and aggregated fisheries features per ICES Statistical Rectangle. The ``Entire North Sea'' aggregate is also reported.
+
+\textbf{Arabian Sea (OBIS):} 285 grid cells ($1^\circ \times 1^\circ$ resolution) using Ocean Biodiversity Information System (OBIS) occurrence records as a proxy for biodiversity, with environmental features (latitude, longitude, depth), survey effort features (number of records, years surveyed), and regional context features (neighbor richness).
+
+%==============================================================================
+\section{Multi-Source Methodology}
+%==============================================================================
+
+Fig.~\ref{fig:architecture} presents the architecture of the proposed multi-source framework. Three independent data sources are preprocessed into modality-specific feature vectors, concatenated, and fed into a Ridge regression model with LOSO cross-validation. SHAP analysis decomposes predictions into per-modality contributions.
+
+\subsection{Regional Seasonal Aggregation of Fisheries Data}
+
+The key methodological innovation of this study is the replacement of point-matched fisheries data with regional seasonal aggregation. Prior work matched individual DATRAS trawl hauls to eDNA events within a 50~km spatial radius and 90-day temporal window, yielding only 13 unique hauls with a mean spatial mismatch of 33~km and temporal mismatch of 47~days. This produced noisy features that consistently degraded prediction.
+
+Regional aggregation instead computes fisheries indices from all DATRAS hauls within the Belgian sector for each Year-Quarter period:
+\begin{equation}
+\text{richness}_{y,q} = |\{s : s \in \text{species detected in hauls}_{y,q}\}|
+\label{eq:richness}
+\end{equation}
+\begin{equation}
+\text{diversity}_{y,q} = -\sum_{i=1}^{S} p_i \ln(p_i)
+\label{eq:diversity}
+\end{equation}
+where $S$ denotes the number of species detected in the aggregated hauls and $p_i$ the proportion of total catch attributed to species $i$.
+\begin{equation}
+\text{intensity}_{y,q} = \frac{\text{total catch records}_{y,q}}{\text{number of hauls}_{y,q}}
+\label{eq:intensity}
+\end{equation}
+
+This produces 9 Year-Quarter indices (spanning the survey periods overlapping with eDNA sampling, from 2021-Q3 through 2023-Q3). Each eDNA event is assigned the fisheries index of its matching Year-Quarter. This quarterly resolution is coarser than the 47-day mean temporal offset of point-matching, but the aggregated indices are far less noisy because they incorporate all hauls in the Belgian sector rather than a single nearest trawl.
+
+\subsection{Ridge Regression}
+
+Ridge regression minimizes the $L_2$-regularized least-squares objective:
+\begin{equation}
+\hat{\boldsymbol{\beta}} = \arg\min_{\boldsymbol{\beta}} \|\mathbf{y} - \mathbf{X}\boldsymbol{\beta}\|^2 + \alpha\|\boldsymbol{\beta}\|^2
+\label{eq:ridge}
+\end{equation}
+
+The regularization strength $\alpha$ was selected from $\{0.01, 0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 50.0, 100.0\}$ via inner cross-validation. Ridge regression was chosen over more complex models because: (a) the sample size of 166 constrains model complexity; (b) earlier experiments showed all neural network variants underperforming Ridge at this scale; and (c) the closed-form solution with strong $L_2$ regularization provides stable, interpretable results.
+
+The following feature configurations were evaluated: eDNA only (E, 6 features), ocean only (O, 7 features), eDNA plus ocean (E+O, 13 features), eDNA plus ocean plus point-matched fisheries (E+O+F\textsubscript{pt}, 20 features), eDNA plus ocean plus regional fisheries (E+O+F\textsubscript{reg}, 17 features), and a Year-Quarter dummy control (E+O+YQ\textsubscript{dummy}, 21 features) to verify that fisheries features carry ecological content beyond seasonal identification. The point-matched configuration combined the 13 eDNA+ocean features with 7 haul-level fisheries features extracted from individual DATRAS trawl records matched within the 50~km / 90-day window described above.
+
+\subsection{Stacked Ensemble}
+
+A stacked ensemble was also evaluated, training three specialist Ridge models (one per modality) and combining their out-of-fold predictions using a meta-learner. Inner 5-fold cross-validation within each LOSO training partition generates out-of-fold predictions to prevent leakage.
+
+\subsection{Residual Correction Chain}
+
+A sequential residual correction approach was tested: Stage~1 trains an eDNA model to predict species richness; Stage~2 trains an ocean model to predict the eDNA model's residuals; Stage~3 trains a fisheries model to predict the remaining residuals. The final prediction sums all three stage outputs.
+
+\subsection{SHAP Explainability Analysis}
+
+SHapley Additive exPlanations (SHAP) values~\cite{lundberg2017unified} were computed for the best-performing model to quantify the contribution of each feature and each modality to predictions. SHAP values satisfy three desirable properties: local accuracy (feature contributions sum to the prediction), missingness (absent features receive zero attribution), and consistency (increasing a feature's contribution in the model never decreases its SHAP value). Modality-level importance was computed by summing the absolute SHAP values of all features belonging to each modality.
+
+%==============================================================================
+\section{Validation Strategy}
+%==============================================================================
+
+\subsection{Leave-One-Station-Out (LOSO) Cross-Validation}
+
+The Belgian dataset contains 9 geographically distinct stations. LOSO cross-validation withholds all events from one station for testing and trains on the remaining 8 stations, repeated for all 9 stations. This provides a rigorous test of geographic generalization: each test prediction is made for a location the model has never seen.
+
+LOSO was preferred over the previously used Leave-One-Campaign-Out (LOCO) design because geographic generalization is more relevant for ecological applications---predicting biodiversity at a new location is a harder and more useful task than predicting biodiversity on a new date at a known location.
+
+\subsection{Inner Cross-Validation}
+
+Within each LOSO training partition, hyperparameters ($\alpha$ for Ridge regression) were selected via inner 5-fold cross-validation. Scaling parameters were fitted exclusively on the training partition to prevent information leakage.
+
+\subsection{Metrics}
+
+Three evaluation metrics were computed: coefficient of determination ($R^2$), root mean square error (RMSE), and mean absolute error (MAE). Both pooled metrics (all test predictions concatenated) and fold-level statistics (mean and standard deviation across 9 folds) are reported.
+
+%==============================================================================
+\section{Results}
+%==============================================================================
+
+\subsection{Belgian North Sea --- Model Comparison}
+
+\begin{table}[t]
+\caption{Belgian North Sea Model Comparison (LOSO Cross-Validation, Species Richness)}
+\label{tab:model_comparison}
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{Feat.} & \textbf{Pooled $R^2$} & \textbf{Fold $R^2$ (mean $\pm$ std)} \\
+\midrule
+Ridge E (eDNA only) & 6 & 0.704 & 0.624 $\pm$ 0.231 \\
+Ridge O (Ocean only) & 7 & $-$0.207 & $-$0.476 $\pm$ 0.839 \\
+Ridge E+O & 13 & 0.725 & 0.650 $\pm$ 0.197 \\
+Ridge E+O+F\textsubscript{pt} & 20 & 0.721 & 0.642 $\pm$ 0.209 \\
+Ridge E+O+F\textsubscript{reg} & 17 & 0.738 & 0.669 $\pm$ 0.189 \\
+Stacked Ensemble & -- & 0.726 & 0.658 $\pm$ 0.180 \\
+Residual Chain & -- & 0.727 & 0.654 $\pm$ 0.181 \\
+\midrule
+\multicolumn{4}{l}{\textit{Control experiment}} \\
+Ridge E+O+YQ\textsubscript{dummy} & 21 & 0.657 & 0.554 $\pm$ 0.222 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The three-source Ridge model with regional fisheries aggregation achieves the best performance ($R^2 = 0.738$ pooled, 0.669 mean fold), improving over eDNA-only by +0.034 and over eDNA+ocean by +0.013. Ocean-only prediction fails entirely ($R^2 = -0.207$), indicating that oceanographic features alone cannot predict species richness without biological signal from eDNA. The point-matched fisheries approach (E+O+F\textsubscript{pt}) slightly degrades performance versus E+O (0.721 versus 0.725), indicating that the matching strategy---not the fisheries data itself---was the previous bottleneck.
+
+Both ensemble methods (stacked and residual chain) underperform direct Ridge, likely because the meta-learner introduces additional variance at small sample sizes.
+
+\textbf{Year-Quarter dummy control.} Because regional fisheries features are aggregated per Year-Quarter (yielding 9 distinct value-sets for 166 samples), a concern arises that fisheries may act as a seasonal proxy rather than providing ecological content. To test this, we replaced the 4 fisheries features with 8 Year-Quarter one-hot dummy variables (Table~\ref{tab:model_comparison}, bottom row). The dummy model ($R^2 = 0.657$) underperforms E+O+F\textsubscript{reg} ($R^2 = 0.738$) and even E+O alone ($R^2 = 0.725$), indicating that fisheries features carry ecological information beyond temporal identification.
+
+\textbf{Statistical significance.} Bootstrap confidence intervals (10,000 resamples over 9 LOSO folds) show that the fold-mean $R^2$ improvement of E+O+F\textsubscript{reg} over E-only ($\Delta = +0.045$, 95\% CI [$-$0.019, +0.091], $p = 0.147$) is not statistically significant at conventional levels. This reflects the fundamental limitation of 9-fold LOSO with high variance across folds (std $\approx$ 0.19). The Belgian improvement should therefore be interpreted as a consistent trend supported by cross-regional evidence rather than a standalone significant result.
+
+\subsection{SHAP Explainability Results}
+
+\begin{table}[t]
+\caption{SHAP Analysis: Modality Contributions and Top Features}
+\label{tab:shap}
+\centering
+\begin{tabular}{llcc}
+\toprule
+\textbf{Modality} & \textbf{Top Features} & \textbf{SHAP \%} & \textbf{Direction} \\
+\midrule
+\multirow{3}{*}{eDNA (60\%)} & n\_unique\_asvs & 33.1\% & Positive \\
+ & dominant\_asv\_fraction & 6.1\% & Negative \\
+ & read\_evenness\_pielou & 10.1\% & Positive \\
+\midrule
+\multirow{2}{*}{Ocean (20\%)} & dissolved\_oxygen & 10.8\% & Negative \\
+ & salinity & 2.0\% & Positive \\
+\midrule
+\multirow{2}{*}{Fisheries (20\%)} & fish\_n\_hauls & 8.1\% & Positive \\
+ & fish\_catch\_intensity & 7.9\% & Positive \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+SHAP analysis of the best model (Ridge E+O+F\textsubscript{reg}) indicates that all three modalities contribute independently (Table~\ref{tab:shap}). The eDNA modality dominates at 60\%, as expected given the direct biological relationship between molecular diversity and species richness. Oceanographic and fisheries modalities each contribute approximately 20\%, indicating that each data source adds non-redundant information. The ecological interpretation of these feature directions is discussed in Section~VIII-E.
+
+%==============================================================================
+\section{Cross-Regional Validation}
+%==============================================================================
+
+The multi-source framework was applied across four ocean regions to determine when multi-source fusion improves prediction and when it does not.
+
+\subsection{Cross-Region Summary}
+
+\begin{table}[t]
+\caption{Cross-Regional Results}
+\label{tab:crossregional}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Region} & \textbf{N} & \textbf{Best Single $R^2$} & \textbf{Multi $R^2$} & $\boldsymbol{\Delta}$ \\
+\midrule
+Belgian NS\textsuperscript{a} & 166 & 0.704 (eDNA) & 0.738 & +0.034 \\
+Canadian SS\textsuperscript{a} & 54 & 0.606 (eDNA) & 0.428 & $-$0.178 \\
+NS Cross-Reg.\textsuperscript{b} & 7,259 & 0.085 (Ocean) & 0.772 & +0.687 \\
+Arabian Sea\textsuperscript{c} & 285 & 0.631 (Effort) & 0.648 & +0.017 \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize\textsuperscript{a}E+O+F (eDNA+ocean+fisheries). \textsuperscript{b}O+F (ocean+fisheries; no eDNA).} \\
+\multicolumn{5}{l}{\footnotesize\textsuperscript{c}Environment+effort features (no eDNA or fisheries surveys).} \\
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:crossregional} summarizes the results. Note that the ``Multi $R^2$'' column is not directly comparable across regions, as different source combinations were available (see table footnote). Table~\ref{tab:conditions} presents the conditions analysis.
+
+\subsection{Belgian North Sea (Multi-Source Works)}
+
+As detailed in Section~VI, the Belgian dataset benefits from multi-source fusion because: (a) sufficient sample size ($n = 166$) supports 17 features without overfitting; (b) multi-year, multi-season sampling provides temporal variation; (c) eDNA, CMEMS, and DATRAS are independent survey programs; and (d) regional aggregation transforms fisheries from noise to signal.
+
+\subsection{Canadian Scotian Shelf (Multi-Source Fails)}
+
+With only 54 samples from a single summer cruise, the Canadian dataset cannot support multi-source fusion. The eDNA-only model ($R^2 = 0.606$) outperforms the three-source model ($R^2 = 0.428$) by a wide margin. With 24 combined features and 54 samples, the sample-to-feature ratio drops to 2.3:1, causing overfitting despite Ridge regularization. Additionally, the co-located trawl data was collected from the same ship on the same day as eDNA---it repeats the same spatial signal rather than adding independent ecosystem context.
+
+\subsection{North Sea Cross-Regional (Regional Aggregation Generalizes)}
+
+\begin{table}[t]
+\caption{North Sea Sub-Region Results (Leakage-Free)}
+\label{tab:subregion}
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Sub-Region} & \textbf{Ocean Only $R^2$} & \textbf{Ocean+Fish $R^2$} & \textbf{Improv.} \\
+\midrule
+Southern NS & 0.109 & 0.813 & +0.704 \\
+Central NS & 0.095 & 0.764 & +0.669 \\
+Northern NS & 0.138 & 0.761 & +0.623 \\
+Skagerrak & $-$0.068 & 0.768 & +0.836 \\
+Entire North Sea & 0.085 & 0.772 & +0.687 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Applying the regional aggregation strategy to 7,259 DATRAS hauls across the entire North Sea suggests the approach generalizes. Table~\ref{tab:subregion} reports results using leakage-free fisheries features (Shannon diversity, catch intensity, number of hauls), with species richness used only as the prediction target, never as a predictor. All four sub-regions and the full North Sea show substantial improvement (Table~\ref{tab:subregion}).
+
+The improvements range from +0.62 to +0.84~$R^2$. The strongest improvement occurs in the Skagerrak (+0.836), where fisheries data captures the transition between North Sea and Baltic Sea fish communities. Note that the ``Entire North Sea'' row is the aggregate of the four sub-regions, not an independent fifth region. The Southern North Sea (51--54$^\circ$N) overlaps with the Belgian sector; however, the remaining three sub-regions provide independent geographic validation.
+
+\subsection{Arabian Sea (Minimal Improvement Without eDNA)}
+
+Using OBIS occurrence records as a proxy for biodiversity ($n = 285$), the Arabian Sea analysis shows that survey effort (number of records per grid cell) dominates prediction ($R^2 = 0.631$). Adding environmental and regional features provides minimal improvement (+0.017). Without eDNA---the strongest predictor in both regions where it is available---the model lacks its most informative data source.
+
+\subsection{Conditions for Multi-Source Fusion}
+
+\begin{table}[t]
+\caption{Conditions for Multi-Source Improvement}
+\label{tab:conditions}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Condition} & \textbf{Belgium} & \textbf{Canada} & \textbf{NS} & \textbf{Arabian} \\
+\midrule
+Sample $\geq$ 100 & 166 & 54 & 7,259 & 285 \\
+Temporal var. & Multi-yr & 1 cruise & 32 yr & Mixed \\
+Independent src. & Yes & No & Yes & Partial \\
+\midrule
+Fusion helps? & Trend* & No & Yes & Marginal \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize *Consistent improvement but not statistically significant ($p = 0.147$).} \\
+\end{tabular}
+\end{table}
+
+The cross-regional analysis identifies three conditions associated with multi-source fusion improving prediction (Table~\ref{tab:conditions}).
+
+The only region where fusion clearly fails (Canada, $n = 54$, single cruise) violates all three conditions. Where all three conditions are clearly met (Belgium, North Sea), fusion provides substantial improvement. The Arabian Sea, meeting only the sample-size condition clearly, shows marginal improvement (+0.017). We note that deriving minimum thresholds from four regions is insufficient; the conditions above are hypotheses supported by the observed pattern rather than statistically established rules.
+
+%==============================================================================
+\section{Discussion}
+%==============================================================================
+
+\subsection{Regional Aggregation as the Key Innovation}
+
+The central finding of this study is that the scale of fisheries data integration determines whether fisheries improve or degrade biodiversity prediction. Point-matching individual trawl hauls introduces noise from spatial (33~km) and temporal (47~days) misalignment. Regional seasonal aggregation eliminates this noise by computing community-level indices for the entire Belgian sector per survey quarter, treating fisheries data as a description of the broader ecosystem state rather than a local co-located measurement. This transforms fisheries from a liability ($R^2$ 0.721 versus 0.725 for E+O) to an asset ($R^2$ 0.738).
+
+\subsection{Why Ridge Regression Outperforms Complex Models}
+
+Ridge regression with 17 features outperforms both stacked ensembles and residual chains, as well as neural network variants tested in earlier experiments (MLP with 217--684 parameters, XGBoost, attention mechanisms; detailed results omitted for space). At $n = 166$, the closed-form $L_2$-regularized solution efficiently extracts linear signal without overfitting. All more complex models suffered from the parameter-to-sample ratio constraint. This finding has practical implications: for the sample sizes typical of field ecology studies, parsimonious models with strong regularization are more reliable than sophisticated architectures.
+
+\subsection{eDNA Dominance and Its Implications}
+
+As reported in Section~VI-B, eDNA features contribute 60\% of the SHAP importance. The remaining 40\% contributed by oceanographic and fisheries features suggests that environmental context provides non-redundant information, justifying the multi-source approach.
+
+\subsection{Cross-Regional Insights}
+
+The cross-regional validation reveals that multi-source fusion is not universally beneficial. The Canadian failure ($n = 54$, single cruise, non-independent sources) suggests that combining more data types is counterproductive when fundamental prerequisites are absent. The North Sea success (all four sub-regions improve by +0.62 to +0.84~$R^2$ using leakage-free fisheries features that exclude target-correlated species counts) suggests that regional aggregation is a generalizable strategy, not an artifact of the Belgian dataset. These results provide practitioners with actionable guidance: before investing in multi-source integration, verify that sample size, temporal coverage, and source independence are sufficient.
+
+\subsection{Ecological Interpretation}
+
+The SHAP-identified feature importances support ecologically meaningful interpretation. The number of unique ASVs directly reflects molecular diversity, and its positive relationship with species richness is expected. The negative dissolved oxygen coefficient aligns with seasonal dynamics in the Southern North Sea, where oxygen concentration peaks in spring while species richness peaks in summer and autumn. Salinity's positive coefficient is consistent with the coastal-to-oceanic gradient along the Belgian coast, where more saline waters support richer fish communities. The positive fisheries coefficients (number of hauls and catch intensity) indicate that periods of higher survey effort correspond to richer observed communities, potentially reflecting seasonal accessibility patterns. These effort-related signals are not purely seasonal: the Year-Quarter dummy control (Section~VI-A) shows that fisheries features outperform temporal indicators alone, suggesting they also encode inter-annual variation in community structure.
+
+%==============================================================================
+\section{Limitations}
+%==============================================================================
+
+The Belgian dataset of 166 events across 9 stations, while sufficient for multi-source Ridge regression, limits the complexity of models that can be reliably evaluated. LOSO cross-validation with 9 folds produces estimates with high variance (standard deviations of approximately 0.19 for $R^2$). Bootstrap testing on the fold-mean $R^2$ improvement shows that the Belgian improvement ($\Delta = +0.045$) is not statistically significant at $p < 0.05$; however, the consistent direction of improvement across the Belgian analysis and four North Sea sub-regions provides converging evidence.
+
+The geographic scope is restricted to the Belgian Exclusive Economic Zone. While cross-regional validation supports the generalizability of the aggregation strategy, the full three-source model (with eDNA) has been successfully validated only in the Belgian sector.
+
+The eDNA-derived features and the biodiversity targets share a common biological basis, as both are computed from the same sequencing run. This shared variance partially inflates the apparent contribution of eDNA relative to environmental-only predictors.
+
+Regional fisheries aggregation assigns the same fisheries features to all eDNA events within the same Year-Quarter, reducing the effective dimensionality of the fisheries contribution. With only 9 Year-Quarter periods, the fisheries signal has limited degrees of freedom. The Year-Quarter dummy control experiment (Section~VI) confirms that fisheries features outperform pure temporal dummies, but disentangling seasonal signal from ecological content at higher temporal resolution requires additional data.
+
+The Arabian Sea analysis uses OBIS presence-only data as a proxy rather than systematic survey data, making direct comparison with the eDNA-based regions methodologically imprecise.
+
+%==============================================================================
+\section{Conclusion}
+%==============================================================================
+
+This study developed and validated an explainable multi-source framework for predicting marine species richness by integrating eDNA metabarcoding, oceanographic reanalysis, and fisheries trawl surveys. The key innovation---regional seasonal aggregation of fisheries data---resolved the spatio-temporal mismatch that had previously prevented fisheries from contributing to prediction. Ridge regression combining all three sources achieved $R^2 = 0.738$ under Leave-One-Station-Out cross-validation in the Belgian North Sea, with SHAP analysis indicating independent contributions from each modality (eDNA 60\%, ocean 20\%, fisheries 20\%).
+
+Cross-regional validation across four ocean regions identified three conditions associated with successful multi-source fusion: sufficient sample size (greater than 100), temporal variation spanning multiple years, and independence between data sources. The regional aggregation strategy generalized across all four North Sea sub-regions ($R^2$ improvements of +0.62 to +0.84 using leakage-free fisheries features). Where these conditions are absent, as in the Canadian single-cruise dataset, additional modalities can cause overfitting.
+
+The framework contributes to marine ecology both as a practical prediction tool and as a diagnostic instrument: by identifying the conditions for successful multi-source fusion, it provides actionable guidance for future multimodal marine biodiversity studies.
+
+%==============================================================================
+\section*{Acknowledgment}
+%==============================================================================
+
+This project uses data from the Flanders Research Institute for Agriculture, Fisheries and Food (ILVO), the International Council for the Exploration of the Sea (ICES DATRAS), the Copernicus Marine Service (CMEMS), Fisheries and Oceans Canada (DFO), and the Ocean Biodiversity Information System (OBIS).
+
+%==============================================================================
+% Figure
+%==============================================================================
+
+\begin{figure*}[t]
+\centering
+% Placeholder for the architecture diagram.
+% Replace with your actual figure file:
+% \includegraphics[width=\textwidth]{figures/architecture.pdf}
+\fbox{\parbox{0.95\textwidth}{\centering\vspace{4cm}
+\textbf{Figure placeholder:} Architecture of the proposed explainable multi-source framework.\\
+Replace this with \texttt{figures/architecture.pdf} or \texttt{figures/architecture.png}.
+\vspace{4cm}}}
+\caption{Architecture of the proposed explainable multi-source framework. The system comprises five layers: (1) three independent data sources, (2) modality-specific feature engineering including the proposed regional seasonal aggregation for fisheries, (3) feature vector representation, (4) early fusion via concatenation followed by $L_2$-regularized Ridge regression with LOSO cross-validation, and (5) dual outputs for prediction and SHAP-based modality attribution.}
+\label{fig:architecture}
+\end{figure*}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
